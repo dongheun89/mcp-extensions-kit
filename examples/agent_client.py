@@ -141,12 +141,17 @@ def main():
     )
     args = parser.parse_args()
     approved = None if args.decision is None else args.decision == "approve"
-    with httpx.Client(base_url=BASE, timeout=3, trust_env=False) as http:
+    try:
+        # httpx parses the URL here, so a DEMO_PORT that is not a port fails before any stage runs
         try:
+            client = httpx.Client(base_url=BASE, timeout=3, trust_env=False)
+        except httpx.InvalidURL:
+            raise StageError("connect", "config", "DEMO_PORT is not a valid port") from None
+        with client as http:
             content = run(http, args.topic, approved)
-        except StageError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 1
+    except StageError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     print(json.dumps(content))
     return 0
 

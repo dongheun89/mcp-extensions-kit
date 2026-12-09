@@ -51,7 +51,7 @@ def sha256(data: bytes) -> str:
 
 def main() -> int:
     exit_status = 0
-    with httpx.Client(base_url=BASE, timeout=30) as http:
+    with httpx.Client(base_url=BASE, timeout=30, trust_env=False) as http:
         print("== discover:", sorted(rpc(http, "server/discover")["capabilities"]["extensions"]))
 
         print("\n== Skills")
@@ -87,7 +87,7 @@ def main() -> int:
         done = call(http, "summarize_csv", {"file": meta}, requestState=first["requestState"])
         print("   result:", done["content"][0]["text"])
         download = done["_meta"]["io.modelcontextprotocol/files"]["downloads"][0]
-        data = httpx.get(download["url"]).content
+        data = http.get(download["url"]).content
         ok = len(data) == download["size"] and sha256(data) == download["digest"]["value"]
         print("   download matches size and digest:", ok)
         if not ok:

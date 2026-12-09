@@ -2,7 +2,7 @@
 
 ## 공식 SDK로 판별된 결과와 작업 ID 전달
 
-`tests/test_docs_example.py:37`의 응답 모델·`:70`의 `CLAIMS`와 `:133`의
+`tests/test_docs_example.py:38`의 응답 모델·`:71`의 `CLAIMS`와 `:133`의
 `request`에서 업로드 응답과 Task ID를 읽고 다음 요청에 넘깁니다.
 기대 동작은 공식 SDK에서 작업 이름 헤더와 확장 요청·응답 타입을 처리하는 것입니다.
 현행 SDK는 사용자 정의 모델과 `name_param = "taskId"`를 쓰면 처리할 수 있고,

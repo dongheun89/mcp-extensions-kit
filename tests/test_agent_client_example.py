@@ -122,6 +122,23 @@ def test_agent_client_reports_failed_stage(monkeypatch, final_state, message):
     assert str(caught.value).startswith(message)
 
 
+def test_agent_client_reports_invalid_demo_port_in_one_line(tmp_path):
+    env = dict(os.environ, DEMO_PORT="abc", TMPDIR=str(tmp_path))
+    result = subprocess.run(
+        [sys.executable, str(EXAMPLES / "agent_client.py"), "MCP", "--decision", "approve"],
+        env=env,
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert "Traceback" not in result.stderr
+    assert result.stderr.splitlines() == [
+        "error: stage=connect kind=config detail=DEMO_PORT is not a valid port"
+    ]
+
+
 def test_agent_client_reports_unreachable_server(tmp_path):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
