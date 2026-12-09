@@ -1672,6 +1672,40 @@ def test_inline_graph_question_resumes_without_rerunning_finished_nodes(tmp_path
     anyio.run(main)
 
 
+def test_a_graph_question_that_is_too_large_is_a_clean_error_and_leaves_no_run(tmp_path):
+    """The inline graph refuses an oversized question like a plain tool does, and
+    the run it started is deleted rather than kept for an answer it cannot show (#64)."""
+    runs: list[str] = []
+
+    def ask_big(state):
+        runs.append("big")
+        props = {f"p{i}": {"type": "string", "description": "d" * 300} for i in range(150)}
+        ask_user(FormRequest("Big?", {"type": "object", "properties": props}))
+        return {"done": "never reached"}
+
+    builder = StateGraph(GState)
+    builder.add_node("big", ask_big)
+    builder.add_edge(START, "big")
+    builder.add_edge("big", END)
+    server, _ = build(tmp_path)
+    server.graph_tool(
+        "plan_big_question",
+        builder,
+        description="Asks a question too large to send",
+        input_schema=schema(topic={"type": "string"}),
+        task=False,
+    )
+
+    async def main():
+        async with serving(server) as rpc:
+            result = await rpc.ok("plan_big_question", {"topic": "x"})
+            assert result["isError"] is True and "too large" in text(result)
+            assert runs == ["big"], "the graph ran and asked"
+            assert checkpoint_rows(tmp_path) == 0, "the run is deleted, not kept for a reply"
+
+    anyio.run(main)
+
+
 def build_pay(tmp_path: Path, amount: dict[str, int], paid: list[int], *, task: bool) -> ExtensionServer:
     def pay(state):
         now = amount["now"]
