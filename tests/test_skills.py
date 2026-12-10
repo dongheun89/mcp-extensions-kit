@@ -353,7 +353,7 @@ def test_symlinked_root_is_rejected(tmp_path):
     add_skill(real, "demo")
     link = tmp_path / "link"
     symlink_or_skip(real, link, directory=True)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="symbolic links are not allowed"):
         load(link)
 
 

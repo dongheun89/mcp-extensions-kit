@@ -397,11 +397,19 @@ class SkillCatalog:
     def from_directory(cls, root: str | Path) -> SkillCatalog:
         if not _SUPPORTED:
             raise RuntimeError("this operating system cannot read a directory without following symlinks")
+        target = os.fspath(root)
+        # O_NOFOLLOW reports a symlinked root as ENOTDIR (macOS, and Linux with O_DIRECTORY) or
+        # ELOOP, neither of which names the cause, so check the root itself first.
         try:
-            root_fd = os.open(os.fspath(root), os.O_RDONLY | _O_DIRECTORY | _O_NOFOLLOW | _O_CLOEXEC)
+            if stat.S_ISLNK(os.lstat(target).st_mode):
+                raise ValueError(f"skills root {target!r}: symbolic links are not allowed")
+        except OSError:
+            pass  # a missing or unreadable root is reported by the open below
+        try:
+            root_fd = os.open(target, os.O_RDONLY | _O_DIRECTORY | _O_NOFOLLOW | _O_CLOEXEC)
         except OSError as exc:
             reason = exc.strerror or "cannot be opened"
-            raise ValueError(f"skills root {os.fspath(root)!r}: {reason}") from None
+            raise ValueError(f"skills root {target!r}: {reason}") from None
         scanner = _Scanner()
         try:
             scanner.walk(root_fd, (), ())
